@@ -1,0 +1,6 @@
+{
+  "name": "CallShield",
+  "description": "Real-time unknown caller identification and spam call & message protection.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

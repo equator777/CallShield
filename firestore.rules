@@ -1,0 +1,209 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32)) &&
+             (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() <= 10)) &&
+             (!('countryIso' in data) || (data.countryIso is string && data.countryIso.size() <= 4)) &&
+             (!('onboardingCompleted' in data) || (data.onboardingCompleted is bool)) &&
+             (!('phoneVerified' in data) || (data.phoneVerified is bool)) &&
+             (!('twoStepEnabled' in data) || (data.twoStepEnabled is bool)) &&
+             data.autoBlockSpamCalls is bool &&
+             data.autoBlockSpamMessages is bool &&
+             data.blockAllUnknownCallers is bool &&
+             data.blockedPrefixes is list && data.blockedPrefixes.size() <= 25 &&
+             (data.blockedPrefixes.size() == 0 || (data.blockedPrefixes[0] is string && data.blockedPrefixes[0].size() <= 20)) &&
+             data.spamThreshold is int && data.spamThreshold >= 30 && data.spamThreshold <= 95 &&
+             data.callsScreenedCount is int && data.callsScreenedCount >= 0 && data.callsScreenedCount <= 10000000 &&
+             data.spamBlockedCount is int && data.spamBlockedCount >= 0 && data.spamBlockedCount <= 10000000;
+    }
+
+    function isValidBlockedNumber(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 3 && data.normalizedNumber.size() <= 40 &&
+             data.normalizedNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.displayNumber is string && data.displayNumber.size() >= 3 && data.displayNumber.size() <= 50 &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 160 &&
+             data.blockCalls is bool &&
+             data.blockMessages is bool;
+    }
+
+    function isValidScreeningLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 1 && data.normalizedNumber.size() <= 40 &&
+             data.displayNumber is string && data.displayNumber.size() >= 1 && data.displayNumber.size() <= 50 &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 100 &&
+             data.eventType in ['identified_call', 'blocked_call', 'allowed_call', 'outgoing_identified', 'outgoing_unknown', 'outgoing_spam', 'blocked_sms', 'safe_sms'] &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.messagePreview is string && data.messagePreview.size() <= 300 &&
+             data.riskScore is int && data.riskScore >= 0 && data.riskScore <= 100 &&
+             data.stirVerification in ['verified', 'failed', 'unverified'];
+    }
+
+    function isValidSpamReport(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 3 && data.normalizedNumber.size() <= 40 &&
+             data.normalizedNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.displayNumber is string && data.displayNumber.size() >= 3 && data.displayNumber.size() <= 50 &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 100 &&
+             data.category in ['telemarketer', 'scam', 'robocall', 'business', 'delivery', 'finance', 'verified', 'other'] &&
+             data.reason is string && data.reason.size() <= 300 &&
+             data.source in ['call', 'sms', 'manual'];
+    }
+
+    function isValidCallerDirectoryEntry(data) {
+      return data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 3 && data.normalizedNumber.size() <= 40 &&
+             data.normalizedNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.displayNumber is string && data.displayNumber.size() >= 3 && data.displayNumber.size() <= 50 &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 100 &&
+             data.category in ['telemarketer', 'scam', 'robocall', 'business', 'delivery', 'finance', 'verified', 'other'] &&
+             data.lastReportReason is string && data.lastReportReason.size() <= 300 &&
+             data.spamReports is int && data.spamReports >= 0 && data.spamReports <= 10000000 &&
+             data.safeReports is int && data.safeReports >= 0 && data.safeReports <= 10000000;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'autoBlockSpamCalls', 'autoBlockSpamMessages', 'blockAllUnknownCallers', 'blockedPrefixes', 'spamThreshold', 'callsScreenedCount', 'spamBlockedCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phoneNumber', 'countryCode', 'countryIso', 'onboardingCompleted', 'phoneVerified', 'twoStepEnabled', 'autoBlockSpamCalls', 'autoBlockSpamMessages', 'blockAllUnknownCallers', 'blockedPrefixes', 'spamThreshold', 'callsScreenedCount', 'spamBlockedCount', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phoneNumber', 'countryCode', 'countryIso', 'onboardingCompleted', 'phoneVerified', 'twoStepEnabled', 'autoBlockSpamCalls', 'autoBlockSpamMessages', 'blockAllUnknownCallers', 'blockedPrefixes', 'spamThreshold', 'callsScreenedCount', 'spamBlockedCount', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /blocked_numbers/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'normalizedNumber', 'displayNumber', 'label', 'reason', 'blockCalls', 'blockMessages', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'normalizedNumber', 'displayNumber', 'label', 'reason', 'blockCalls', 'blockMessages', 'createdAt', 'updatedAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidBlockedNumber(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         isValidBlockedNumber(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['normalizedNumber', 'displayNumber', 'label', 'reason', 'blockCalls', 'blockMessages', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /screening_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'normalizedNumber', 'displayNumber', 'callerName', 'eventType', 'category', 'messagePreview', 'riskScore', 'stirVerification', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'normalizedNumber', 'displayNumber', 'callerName', 'eventType', 'category', 'messagePreview', 'riskScore', 'stirVerification', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidScreeningLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /spam_reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'normalizedNumber', 'displayNumber', 'callerName', 'category', 'reason', 'source', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'normalizedNumber', 'displayNumber', 'callerName', 'category', 'reason', 'source', 'createdAt']) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidSpamReport(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+    }
+
+    match /caller_directory/{numberKey} {
+      allow get: if isSignedIn() && isValidId(numberKey);
+      allow list: if isSignedIn() && existing().reporterId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(numberKey) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().normalizedNumber == numberKey &&
+                       incoming().keys().hasAll(['reporterId', 'normalizedNumber', 'displayNumber', 'callerName', 'category', 'lastReportReason', 'spamReports', 'safeReports', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['reporterId', 'normalizedNumber', 'displayNumber', 'callerName', 'category', 'lastReportReason', 'spamReports', 'safeReports', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidCallerDirectoryEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(numberKey) &&
+                       isValidCallerDirectoryEntry(incoming()) &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().normalizedNumber == existing().normalizedNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         (existing().reporterId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayNumber', 'callerName', 'category', 'lastReportReason', 'spamReports', 'safeReports', 'updatedAt'])) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['spamReports', 'safeReports', 'category', 'lastReportReason', 'updatedAt'])
+                       );
+
+      allow delete: if isSignedIn() && isValidId(numberKey) && existing().reporterId == request.auth.uid;
+    }
+  }
+}

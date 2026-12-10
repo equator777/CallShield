@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">CallShield</string>
+    <string name="notification_listener_label">CallShield Spam Guard</string>
+    <string name="channel_caller_id_name">Caller ID Alerts</string>
+    <string name="channel_caller_id_desc">Real-time identification for incoming unknown calls</string>
+    <string name="channel_spam_blocked_name">Blocked Spam</string>
+    <string name="channel_spam_blocked_desc">Silent log notifications when spam calls or messages are blocked</string>
+    <string name="channel_active_call_name">Live Phone Calls</string>
+    <string name="channel_active_call_desc">Incoming and ongoing call screen controls and caller alerts</string>
+    <string name="auth_headline">Phone &amp; AI Call Shield</string>
+    <string name="auth_subtitle">Register with your phone or WhatsApp number and a simple passcode—no email needed. Let your AI voice assistant screen and answer calls for you.</string>
+    <string name="nav_activity">Calls</string>
+    <string name="nav_ai">AI Agent</string>
+    <string name="nav_lookup">Lookup</string>
+    <string name="nav_blocklist">Blocklist</string>
+    <string name="nav_shield">Shield</string>
+</resources>

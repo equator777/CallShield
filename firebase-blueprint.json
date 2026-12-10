@@ -1,0 +1,362 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User protection preferences, prefix filters, and screening counters.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name for the user profile."
+        },
+        "email": {
+          "type": "string",
+          "description": "Registered email address for the user."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Registered full phone number with country dialing code."
+        },
+        "countryCode": {
+          "type": "string",
+          "description": "Detected or selected international calling code (e.g., +91, +1)."
+        },
+        "countryIso": {
+          "type": "string",
+          "description": "2-letter ISO country code (e.g., IN, US)."
+        },
+        "onboardingCompleted": {
+          "type": "boolean",
+          "description": "Whether the user completed initial profile registration and permissions onboarding."
+        },
+        "phoneVerified": {
+          "type": "boolean",
+          "description": "Whether the user verified their mobile number via SMS 2-step verification."
+        },
+        "twoStepEnabled": {
+          "type": "boolean",
+          "description": "Whether mobile number 2-step verification is active on the account."
+        },
+        "autoBlockSpamCalls": {
+          "type": "boolean",
+          "description": "Whether high-confidence spam calls are automatically rejected."
+        },
+        "autoBlockSpamMessages": {
+          "type": "boolean",
+          "description": "Whether spam SMS notifications are automatically suppressed."
+        },
+        "blockAllUnknownCallers": {
+          "type": "boolean",
+          "description": "Whether all unidentified/unknown callers are automatically blocked."
+        },
+        "blockedPrefixes": {
+          "type": "array",
+          "description": "Bounded list (max 25) of phone number prefixes to block automatically."
+        },
+        "spamThreshold": {
+          "type": "integer",
+          "description": "Risk score threshold (30-95) at which calls/messages are auto-blocked."
+        },
+        "callsScreenedCount": {
+          "type": "integer",
+          "description": "Total calls screened by this user."
+        },
+        "spamBlockedCount": {
+          "type": "integer",
+          "description": "Total spam calls and messages blocked by this user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "autoBlockSpamCalls",
+        "autoBlockSpamMessages",
+        "blockAllUnknownCallers",
+        "blockedPrefixes",
+        "spamThreshold",
+        "callsScreenedCount",
+        "spamBlockedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BlockedNumber": {
+      "title": "BlockedNumber",
+      "description": "A phone number or sender ID explicitly blocked by the user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "normalizedNumber": {
+          "type": "string",
+          "description": "Digits-only or normalized alphanumeric sender key."
+        },
+        "displayNumber": {
+          "type": "string",
+          "description": "Formatted phone number or sender label."
+        },
+        "label": {
+          "type": "string",
+          "description": "Caller or spammer label assigned by user."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason for blocking (e.g., Telemarketer, Phishing, Robocall)."
+        },
+        "blockCalls": {
+          "type": "boolean",
+          "description": "Whether incoming calls from this number are blocked."
+        },
+        "blockMessages": {
+          "type": "boolean",
+          "description": "Whether incoming messages from this sender are blocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "normalizedNumber",
+        "displayNumber",
+        "label",
+        "reason",
+        "blockCalls",
+        "blockMessages",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScreeningLog": {
+      "title": "ScreeningLog",
+      "description": "An immutable log entry for a screened call or message.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "normalizedNumber": {
+          "type": "string",
+          "description": "Normalized digits or sender key."
+        },
+        "displayNumber": {
+          "type": "string",
+          "description": "Formatted phone number or sender name."
+        },
+        "callerName": {
+          "type": "string",
+          "description": "Resolved caller identity or spam classification."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["identified_call", "blocked_call", "allowed_call", "blocked_sms", "safe_sms"],
+          "description": "Type of screening event."
+        },
+        "category": {
+          "type": "string",
+          "description": "Detected category (e.g., scam, telemarketer, business, phishing)."
+        },
+        "messagePreview": {
+          "type": "string",
+          "description": "Truncated message snippet or screening trigger reason."
+        },
+        "riskScore": {
+          "type": "integer",
+          "description": "Computed spam risk score (0-100)."
+        },
+        "stirVerification": {
+          "type": "string",
+          "enum": ["verified", "failed", "unverified"],
+          "description": "STIR/SHAKEN network verification status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of event (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "normalizedNumber",
+        "displayNumber",
+        "callerName",
+        "eventType",
+        "category",
+        "messagePreview",
+        "riskScore",
+        "stirVerification",
+        "createdAt"
+      ]
+    },
+    "SpamReport": {
+      "title": "SpamReport",
+      "description": "A user-submitted spam report for an unknown number with category and reason.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated reporter Firebase UID."
+        },
+        "normalizedNumber": {
+          "type": "string",
+          "description": "Normalized digits or sender key."
+        },
+        "displayNumber": {
+          "type": "string",
+          "description": "Formatted phone number or sender ID."
+        },
+        "callerName": {
+          "type": "string",
+          "description": "Suspected caller or scammer label."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["telemarketer", "scam", "robocall", "business", "delivery", "finance", "verified", "other"],
+          "description": "Spam classification category."
+        },
+        "reason": {
+          "type": "string",
+          "description": "User-provided explanation or tag for why the number is spam."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["call", "sms", "manual"],
+          "description": "Origin of the report."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of report submission (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "normalizedNumber",
+        "displayNumber",
+        "callerName",
+        "category",
+        "reason",
+        "source",
+        "createdAt"
+      ]
+    },
+    "CallerDirectoryEntry": {
+      "title": "CallerDirectoryEntry",
+      "description": "Community-contributed caller ID and spam reputation entry keyed by normalized number.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "description": "Firebase UID of the user who first registered the entry."
+        },
+        "normalizedNumber": {
+          "type": "string",
+          "description": "Normalized digits or sender key matching document ID."
+        },
+        "displayNumber": {
+          "type": "string",
+          "description": "Formatted phone number."
+        },
+        "callerName": {
+          "type": "string",
+          "description": "Community-identified caller or organization name."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["telemarketer", "scam", "robocall", "business", "delivery", "finance", "verified", "other"],
+          "description": "Caller classification."
+        },
+        "lastReportReason": {
+          "type": "string",
+          "description": "Most recent community-submitted spam or identification reason."
+        },
+        "spamReports": {
+          "type": "integer",
+          "description": "Community spam report count."
+        },
+        "safeReports": {
+          "type": "integer",
+          "description": "Community safe/verified report count."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "reporterId",
+        "normalizedNumber",
+        "displayNumber",
+        "callerName",
+        "category",
+        "lastReportReason",
+        "spamReports",
+        "safeReports",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user protection settings, prefix filters, and screening statistics."
+    },
+    "/users/{userId}/blocked_numbers/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/BlockedNumber"
+      },
+      "description": "User's personal blocklist synced across devices."
+    },
+    "/users/{userId}/screening_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/ScreeningLog"
+      },
+      "description": "User's call and SMS screening history."
+    },
+    "/users/{userId}/spam_reports/{reportId}": {
+      "schema": {
+        "$ref": "#/entities/SpamReport"
+      },
+      "description": "User's submitted spam reports with reasons."
+    },
+    "/caller_directory/{numberKey}": {
+      "schema": {
+        "$ref": "#/entities/CallerDirectoryEntry"
+      },
+      "description": "Shared community caller ID and spam reputation directory."
+    }
+  }
+}
